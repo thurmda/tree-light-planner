@@ -180,6 +180,69 @@ h3:first-child{margin-top:2px}
   #fx{width:100vw;border-right:0}
   #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
 }
+.short,#toTree{display:none}
+/* ---------- Phones: upright, or on their side. Keep this condition the same as PHONE in the script. ---------- */
+@media (max-width:699px),(orientation:landscape) and (max-height:520px){
+  :root{--faint:#828a99}
+  html{scroll-padding-top:96px}
+  body{--top:calc(84px + env(safe-area-inset-top))}
+  #lights{top:env(safe-area-inset-top);height:84px}
+  #top h1{padding-top:calc(38px + env(safe-area-inset-top));font-size:32px}
+  #top p{display:none}
+  .long,.tilt{display:none}
+  .short{display:inline}
+  /* Leaves room on the first screen for the measurements and the start of the settings. */
+  #stage{position:relative;height:calc(100vh - var(--top) - 124px);height:calc(100svh - var(--top) - 124px);min-height:300px}
+  #ovTop{top:8px}
+  #ovBot{bottom:8px}
+  #ovBot .grp{flex:1}
+  #ovBot .chip{flex:1 1 auto}
+  .chip{min-height:40px;padding:6px 9px;font-size:13px}
+  .chip.icon{min-width:44px;font-size:20px}
+  #fxTab{min-width:40px}
+  aside{padding:0 14px calc(30px + env(safe-area-inset-bottom))}
+  /* The main measurements stay in view above the settings. */
+  aside #out.strip{position:sticky;top:0;right:auto;left:auto;z-index:6;margin:0 -14px 14px;padding:9px 14px;gap:14px;align-items:center;border-width:0 0 1px;border-radius:0;background:rgba(13,16,22,.95)}
+  aside #out.strip div + div{padding-left:14px}
+  #out li span{white-space:nowrap}
+  .btn{min-height:44px;padding:6px 14px;font-size:14px}
+  .f{grid-template-columns:minmax(0,1fr) 124px}
+  .f label,.row2 > div:first-child{font-size:15px}
+  .f label small,.note,.sub,.howto{font-size:13px}
+  .in input{padding-top:10px;padding-bottom:10px}
+  .in span{font-size:14px}
+  .in select{min-height:44px;font-size:16px} /* under 16px, iOS zooms the page when the field is tapped */
+  .seg button,#fxHead .seg button{min-height:44px;font-size:14px}
+  section > h2{font-size:12.5px}
+  h3,th{font-size:12px}
+  table{font-size:14px}
+  td.v small{font-size:12px}
+  #credit a{min-height:44px}
+  #fx{position:fixed;inset:0;z-index:30;width:auto;border-right:0;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+  #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
+}
+@media (max-width:699px) and (orientation:portrait){
+  #out.pinned{grid-template-columns:auto minmax(0,1fr) auto}
+  #out.pinned #toTree{display:block}
+}
+@media (max-width:374px){
+  .chip{padding:6px}
+  .chip.icon{min-width:36px}
+}
+@media (max-width:740px) and (orientation:landscape) and (max-height:520px){
+  aside #out .sm{display:none}
+}
+/* On its side: the tree on the left, the settings scrolling on the right. */
+@media (orientation:landscape) and (max-height:520px){
+  body{--top:calc(40px + env(safe-area-inset-top))}
+  #lights{height:40px;opacity:.55}
+  #top h1{padding-top:calc(6px + env(safe-area-inset-top));font-size:24px}
+  #app{flex-direction:row;min-height:0;height:calc(100vh - var(--top));height:calc(100dvh - var(--top));overflow:hidden}
+  #stage{flex:1;height:auto;min-height:0}
+  #ovTop,#ovBot{left:max(8px,env(safe-area-inset-left))}
+  #fxTab{left:env(safe-area-inset-left)}
+  aside{width:calc(43vw + env(safe-area-inset-right));max-width:400px;border-top:0;border-left:1px solid var(--line);overflow-y:auto;padding-right:max(14px,env(safe-area-inset-right))}
+}
 </style>
 </head>
 <body>
@@ -236,11 +299,11 @@ h3:first-child{margin-top:2px}
     <div id="out" role="region" aria-label="Main measurements"></div>
     <div class="ov" id="ovBot">
       <div class="grp">
-        <button class="chip" id="tAuto" aria-pressed="false">Auto-rotate</button>
+        <button class="chip" id="tAuto" aria-pressed="false"><span class="long">Auto-rotate</span><span class="short">Spin</span></button>
         <button class="chip" id="tCone" aria-pressed="true">Cone</button>
-        <button class="chip" id="tAnno" aria-pressed="true">Measurements</button>
-        <button class="chip" id="tJoin" aria-pressed="true">Connections</button>
-        <button class="chip" id="tCode" aria-pressed="false">Color-code strings</button>
+        <button class="chip" id="tAnno" aria-pressed="true"><span class="long">Measurements</span><span class="short">Sizes</span></button>
+        <button class="chip" id="tJoin" aria-pressed="true"><span class="long">Connections</span><span class="short">Joints</span></button>
+        <button class="chip" id="tCode" aria-pressed="false"><span class="long">Color-code strings</span><span class="short">Colors</span></button>
       </div>
     </div>
     <div id="hint">Drag to rotate · up/down to tilt · scroll or pinch to zoom</div>
@@ -675,7 +738,7 @@ function stringEnds(m) {
 function renderOut(m) {
   const ends = stringEnds(m).map(h => h === null ? 'off the cone' : h === 0 ? 'at the floor' : ftIn(h));
   $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${fx(m.sSpace * 12, 2)}″</p><p class="sm">${ftIn(m.sSpace)} along the slope</p></div>` +
-    `<div><h2>Height where each string ends</h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li><span><i class="dot" style="background:rgb(${STR_COLORS[i % STR_COLORS.length]})"></i>String ${i + 1}</span><b>${h}</b></li>`).join('') + '</ul></div>';
+    `<div><h2><span class="long">Height where each string ends</span><span class="short">String end heights</span></h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li><span><i class="dot" style="background:rgb(${STR_COLORS[i % STR_COLORS.length]})"></i>String ${i + 1}</span><b>${h}</b></li>`).join('') + '</ul></div><button class="btn" id="toTree" aria-label="Back to the tree">↑ Tree</button>';
   measureInsets();
 }
 
@@ -795,13 +858,14 @@ let fitCache = null;
 const C = { px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, ux: 0, uy: 0, uz: 0, fx: 0, fy: 0, fz: 0, F: 1, cx: 0, cy: 0, tx: 0, ty: 0, tz: 0 };
 const FOV = 36 * Math.PI / 180;
 
+const PHONE = window.matchMedia ? matchMedia('(max-width:699px),(orientation:landscape) and (max-height:520px)') : { matches: false };
 let insT = 0, insB = 0;
 function measureInsets() {
   const st = $('stage').getBoundingClientRect(), a = $('ovTop').getBoundingClientRect(), b = $('ovBot').getBoundingClientRect();
   insT = Math.max(0, a.bottom - st.top + 4); insB = Math.max(0, st.bottom - b.top + 4);
-  const o = $('out'), strip = st.width < 480;
-  o.classList.toggle('strip', strip); o.style.top = (a.bottom - st.top + 8) + 'px';
-  if (strip) insT = Math.max(insT, o.getBoundingClientRect().bottom - st.top + 4);
+  const o = $('out'), inScene = o.parentNode === $('stage'), strip = !inScene || st.width < 480;
+  o.classList.toggle('strip', strip); o.style.top = inScene ? (a.bottom - st.top + 8) + 'px' : '';
+  if (inScene && strip) insT = Math.max(insT, o.getBoundingClientRect().bottom - st.top + 4);
   if (insT + insB > cssH * 0.5) { insT = insB = 0; }
 }
 function fitDist() {
@@ -1016,7 +1080,7 @@ function drawSections(off, tk) {
     if (!s) return;
     if (Math.abs(s[3] - s[1]) > 44) labels.push([(s[0] + s[2]) / 2, (s[1] + s[3]) / 2, String(i + 1), 'center', rgb, dim]);
     // Heights too close to the one above, or on a scene too narrow for them, are left to the list.
-    if (h > 0 && cssW >= 480 && s[3] - lastY > 21) { labels.push([s[2] + 8, s[3], ftIn(h), 'left', rgb, dim]); lastY = s[3]; }
+    if (h > 0 && cssW >= 480 && !PHONE.matches && s[3] - lastY > 21) { labels.push([s[2] + 8, s[3], ftIn(h), 'left', rgb, dim]); lastY = s[3]; }
   });
   labels.forEach(l => { ctx.globalAlpha = l[5]; tag(l[0], l[1], l[2], l[3], true, l[4]); });
   ctx.globalAlpha = 1;
@@ -1112,6 +1176,9 @@ function resize() {
   // The Lucidex credit sits beside the button bar, or below the settings where the scene has no room for both.
   const home = cssW >= 760 ? $('stage') : document.querySelector('aside');
   if ($('credit').parentNode !== home) home.appendChild($('credit'));
+  // On phones the main measurements sit above the settings, so they don't cover the tree.
+  const out = $('out');
+  if (PHONE.matches !== (out.parentNode !== $('stage'))) PHONE.matches ? document.querySelector('aside').prepend(out) : $('stage').insertBefore(out, $('ovBot'));
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
   measureInsets();
@@ -1190,6 +1257,9 @@ $('reset').addEventListener('click', () => {
 
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
+// Once the tree has scrolled away, the measurements bar offers a way back to it.
+if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(e => $('out').classList.toggle('pinned', !e[e.length - 1].isIntersecting)).observe($('stage'));
+$('out').addEventListener('click', e => { if (e.target.id === 'toTree') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
 if (window.matchMedia) { try { matchMedia('(resolution: 1dppx)').addEventListener('change', resize); } catch (e) { } }
 
 syncInputs();
