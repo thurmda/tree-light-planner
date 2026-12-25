@@ -180,31 +180,38 @@ h3:first-child{margin-top:2px}
   #fx{width:100vw;border-right:0}
   #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
 }
-.short,#toTree{display:none}
+.short,#toTree,#toSet{display:none}
 /* ---------- Phones: upright, or on their side. Keep this condition the same as PHONE in the script. ---------- */
 @media (max-width:699px),(orientation:landscape) and (max-height:520px){
   :root{--faint:#828a99}
-  html{scroll-padding-top:96px}
-  body{--top:calc(84px + env(safe-area-inset-top))}
-  #lights{top:env(safe-area-inset-top);height:84px}
-  #top h1{padding-top:calc(38px + env(safe-area-inset-top));font-size:32px}
+  aside section :is(input,select,button){scroll-margin-top:calc(96px + env(safe-area-inset-top))}
+  /* The scene fills the first screen; the title follows it, then the settings. */
+  body{--top:84px;display:flex;flex-direction:column;height:auto}
+  #app{display:contents}
+  #top{order:1;flex:none;border-top:1px solid var(--line)}
+  aside{order:2}
+  #lights{height:84px}
+  #top h1{padding-top:38px;font-size:32px}
   #top p{display:none}
   .long,.tilt{display:none}
   .short{display:inline}
-  /* Leaves room on the first screen for the measurements and the start of the settings. */
-  #stage{position:relative;height:calc(100vh - var(--top) - 124px);height:calc(100svh - var(--top) - 124px);min-height:300px}
-  #ovTop{top:8px}
-  #ovBot{bottom:8px}
+  #stage{position:relative;height:100vh;height:100svh;min-height:300px}
+  #ovTop{top:max(8px,env(safe-area-inset-top))}
+  #ovBot{bottom:max(8px,env(safe-area-inset-bottom))}
   #ovBot .grp{flex:1}
   #ovBot .chip{flex:1 1 auto}
   .chip{min-height:40px;padding:6px 9px;font-size:13px}
   .chip.icon{min-width:44px;font-size:20px}
-  #fxTab{min-width:40px}
+  /* Side by side with the tree's tip, where the scene is empty. */
+  #fxTab,#toSet{position:absolute;left:auto;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 56px);transform:none;z-index:3;writing-mode:horizontal-tb;width:88px;min-height:44px;padding:6px 8px;border:1px solid var(--line2);border-radius:9px;background:rgba(13,16,22,.78);color:var(--text);font-size:13px;cursor:pointer}
+  #toSet{display:block;margin-top:52px}
   aside{padding:0 14px calc(30px + env(safe-area-inset-bottom))}
   /* The main measurements stay in view above the settings. */
-  aside #out.strip{position:sticky;top:0;right:auto;left:auto;z-index:6;margin:0 -14px 14px;padding:9px 14px;gap:14px;align-items:center;border-width:0 0 1px;border-radius:0;background:rgba(13,16,22,.95)}
+  aside #out.strip{position:sticky;top:0;right:auto;left:auto;z-index:6;margin:0 -14px 14px;padding:max(9px,env(safe-area-inset-top)) 14px 9px;gap:14px;align-items:center;border-width:0 0 1px;border-radius:0;background:rgba(13,16,22,.95)}
   aside #out.strip div + div{padding-left:14px}
   #out li span{white-space:nowrap}
+  #out.pinned{grid-template-columns:auto minmax(0,1fr) auto}
+  #out.pinned #toTree{display:block}
   .btn{min-height:44px;padding:6px 14px;font-size:14px}
   .f{grid-template-columns:minmax(0,1fr) 124px}
   .f label,.row2 > div:first-child{font-size:15px}
@@ -221,10 +228,6 @@ h3:first-child{margin-top:2px}
   #fx{position:fixed;inset:0;z-index:30;width:auto;border-right:0;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
   #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
 }
-@media (max-width:699px) and (orientation:portrait){
-  #out.pinned{grid-template-columns:auto minmax(0,1fr) auto}
-  #out.pinned #toTree{display:block}
-}
 @media (max-width:374px){
   .chip{padding:6px}
   .chip.icon{min-width:36px}
@@ -234,13 +237,10 @@ h3:first-child{margin-top:2px}
 }
 /* On its side: the tree on the left, the settings scrolling on the right. */
 @media (orientation:landscape) and (max-height:520px){
-  body{--top:calc(40px + env(safe-area-inset-top))}
-  #lights{height:40px;opacity:.55}
-  #top h1{padding-top:calc(6px + env(safe-area-inset-top));font-size:24px}
-  #app{flex-direction:row;min-height:0;height:calc(100vh - var(--top));height:calc(100dvh - var(--top));overflow:hidden}
+  #top,#toSet{display:none}
+  #app{display:flex;flex-direction:row;min-height:0;height:100vh;height:100dvh;overflow:hidden}
   #stage{flex:1;height:auto;min-height:0}
   #ovTop,#ovBot{left:max(8px,env(safe-area-inset-left))}
-  #fxTab{left:env(safe-area-inset-left)}
   aside{width:calc(43vw + env(safe-area-inset-right));max-width:400px;border-top:0;border-left:1px solid var(--line);overflow-y:auto;padding-right:max(14px,env(safe-area-inset-right))}
 }
 </style>
@@ -268,6 +268,7 @@ h3:first-child{margin-top:2px}
   </div>
   <main id="stage" aria-label="3D view of the lit cone">
     <button id="fxTab" aria-controls="fx" aria-expanded="false">Formulas</button>
+    <button id="toSet">Settings</button>
     <canvas id="cv" aria-label="Interactive 3D cone. Drag to rotate, pinch or scroll to zoom." role="img"></canvas>
     <div id="fallback">
       <svg viewBox="0 0 360 440" width="360" height="440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view of a 7 ft cone wrapped with 200 lights in a 10.8-turn spiral">
@@ -871,6 +872,8 @@ function measureInsets() {
 function fitDist() {
   const hA = Math.max(1, cssH - insT - insB), asp = cssW / hA, t = Math.tan(FOV / 2) * hA / cssH, th = Math.atan(t * asp);
   const ext = Math.max(M.H, M.D) * 0.12;
+  // Phones have less room to spare, so the tree and its measuring lines go closer to the edges.
+  if (PHONE.matches) return Math.max((M.H * 0.55 + ext) / t, (M.R + ext) / Math.tan(th)) + M.R;
   return Math.max((M.H * 0.6 + ext) / t, (M.R * 1.45 + ext) / Math.tan(th)) + M.R;
 }
 function setupCamera() {
@@ -1098,7 +1101,8 @@ function drawAnno() {
   line3([-hrx * R, 0, -hrz * R], [hx, 0, hz], [3, 3]);
   const s = line3([hx, 0, hz], [hx, H, hz]);
   tick([hx, H, hz], hrx * tk, 0, hrz * tk); tick([hx, 0, hz], hrx * tk, 0, hrz * tk);
-  if (s) tag((s[0] + s[2]) / 2 - 8, (s[1] + s[3]) / 2, `H ${ftIn(H)}`, 'right');
+  if (s && PHONE.matches) tag(s[2], s[3] - 16, `H ${ftIn(H)}`, 'center');
+  else if (s) tag((s[0] + s[2]) / 2 - 8, (s[1] + s[3]) / 2, `H ${ftIn(H)}`, 'right');
   if (M.n > 1) drawSections(off, tk);
   ctx.strokeStyle = 'rgba(214,169,78,0.75)'; ctx.lineWidth = 1;
   }
@@ -1259,7 +1263,9 @@ if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($(
 window.addEventListener('resize', resize);
 // Once the tree has scrolled away, the measurements bar offers a way back to it.
 if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(e => $('out').classList.toggle('pinned', !e[e.length - 1].isIntersecting)).observe($('stage'));
-$('out').addEventListener('click', e => { if (e.target.id === 'toTree') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+const glide = top => window.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+$('out').addEventListener('click', e => { if (e.target.id === 'toTree') glide(0); });
+$('toSet').addEventListener('click', () => glide(document.querySelector('aside').getBoundingClientRect().top + window.scrollY));
 if (window.matchMedia) { try { matchMedia('(resolution: 1dppx)').addEventListener('change', resize); } catch (e) { } }
 
 syncInputs();
