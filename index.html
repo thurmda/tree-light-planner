@@ -30,6 +30,7 @@ body{--top:120px}
 body.live #cv{display:block}
 #tv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 body.live.tree:not(.fail) #tv{display:block}
+#stage.credited #ovBot{right:270px}
 #fullGrp{align-items:center;gap:10px;padding:3px 12px;color:var(--muted);font-size:12.5px}
 #fullGrp[hidden]{display:none}
 #fullGrp input{width:130px;accent-color:var(--gold)}
@@ -238,18 +239,22 @@ h3:first-child{margin-top:2px}
   #fx{position:fixed;inset:0;z-index:30;width:auto;border-right:0;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
   #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
 }
+@media (max-width:440px){
+  #ovBot .chip{padding:6px 5px}
+}
 @media (max-width:374px){
   .chip{padding:6px}
   .chip.icon{min-width:36px}
-  #ovBot .chip{padding:6px 4px}
+  #ovBot .chip{padding:6px 2px;font-size:11.5px}
 }
 @media (max-width:740px) and (orientation:landscape) and (max-height:520px){
   aside #out .sm{display:none}
+  #ovBot .chip{padding:6px 2px;font-size:11.5px}
 }
 @media (orientation:landscape) and (max-height:520px) and (min-width:800px){
   #ovBot{flex-wrap:nowrap}
   #ovBot .grp{flex:0 0 auto}
-  #ovBot .chip{padding:6px 7px}
+  #ovBot .chip{padding:6px 5px}
   #ovBot #fullGrp{flex:1 1 0;min-width:0;padding:3px 10px}
   #fullGrp label,#fullGrp span{display:none}
 }
@@ -302,7 +307,7 @@ h3:first-child{margin-top:2px}
 <line x1="44.8" y1="400.0" x2="44.8" y2="36.0"/><text x="38.8" y="218.0" stroke="none" text-anchor="end">7′</text>
 <line x1="76.0" y1="418" x2="284.0" y2="418"/><text x="180" y="432" stroke="none" text-anchor="middle">⌀ 4′ · two 100-light strings · 10.8 turns · 8.1″ coils</text></g>
 </svg>
-      <p>Static side view of the default configuration (7 ft × 4 ft cone, two 100-light LED mini strings, 4 in spacing). Interactive rendering is unavailable in this browser, so this picture does not follow your inputs; the measurements in the panel still do if scripts can run.</p>
+      <p>Static side view of an example (7 ft × 4 ft cone, two 100-light LED mini strings, 4 in spacing). Interactive rendering is unavailable in this browser, so this picture does not follow your inputs; the measurements in the panel still do if scripts can run.</p>
     </div>
     <div class="ov" id="ovTop">
       <div class="grp" role="group" aria-label="View">
@@ -326,6 +331,7 @@ h3:first-child{margin-top:2px}
         <button class="chip" id="tAnno" aria-pressed="true"><span class="long">Measurements</span><span class="short">Sizes</span></button>
         <button class="chip" id="tJoin" aria-pressed="true"><span class="long">Connections</span><span class="short">Joints</span></button>
         <button class="chip" id="tCode" aria-pressed="false"><span class="long">Color-code strings</span><span class="short">Colors</span></button>
+        <button class="chip" id="tTwinkle" aria-pressed="false">Twinkle</button>
       </div>
     </div>
     <div id="hint">Drag to rotate · up/down to tilt · scroll or pinch to zoom</div>
@@ -346,8 +352,8 @@ h3:first-child{margin-top:2px}
     <section>
       <h2>1 <b>·</b> Cone dimensions</h2>
       <div class="body">
-        <div class="f"><label for="in_H">Height</label><div class="in"><input id="in_H" data-k="H" value="7" type="number" inputmode="decimal" step="0.25" min="0"><span>ft</span></div></div>
-        <div class="f"><label for="in_D">Base diameter</label><div class="in"><input id="in_D" data-k="D" value="4" type="number" inputmode="decimal" step="0.25" min="0"><span>ft</span></div></div>
+        <div class="f"><label for="in_H">Height</label><div class="in"><input id="in_H" data-k="H" value="8" type="number" inputmode="decimal" step="0.25" min="0"><span>ft</span></div></div>
+        <div class="f"><label for="in_D">Base diameter</label><div class="in"><input id="in_D" data-k="D" value="6" type="number" inputmode="decimal" step="0.25" min="0"><span>ft</span></div></div>
       </div>
     </section>
 
@@ -573,7 +579,7 @@ const PRESETS = [
 ];
 PRESETS.forEach(p => { p.Ls = (p.lead + (p.count - 1) * p.sp + p.trail) / 12; });
 const DEF_PRESET = 'ledmini100';
-const DEF = (() => { const p = PRESETS[0]; return { H: 7, D: 4, Ls: p.Ls, n: 2, sp: p.sp, lead: p.lead, trail: p.trail, conn: 0, reserve: 0, resAt: 'base' }; })();
+const DEF = (() => { const p = PRESETS[0]; return { H: 8, D: 6, Ls: p.Ls, n: 2, sp: p.sp, lead: p.lead, trail: p.trail, conn: 0, reserve: 0, resAt: 'base' }; })();
 const PKEYS = ['Ls', 'sp', 'lead', 'trail'];
 let preset = DEF_PRESET;
 const KEYS = ['H', 'D', 'Ls', 'n', 'sp', 'lead', 'trail', 'conn', 'reserve'];
@@ -581,11 +587,12 @@ const STR_COLORS = [[255, 96, 88], [80, 214, 140], [84, 166, 255], [255, 184, 77
 const MULTI = [[255, 60, 50], [40, 220, 90], [60, 120, 255], [255, 150, 30], [255, 225, 60]];
 const LIGHT = { warm: [255, 188, 105], cool: [190, 218, 255] };
 
+const CALM = !!window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; // then nothing moves until asked
 let P = Object.assign({}, DEF);
 let M = null;
-const ui = { cone: true, anno: true, join: true, code: false, auto: false, col: 'warm', hl: -1, tree: false };
+const ui = { cone: true, anno: true, join: true, code: false, auto: !CALM, twinkle: false, col: 'warm', hl: -1, tree: false };
 const cam = { yaw: 0.55, pitch: 0.30, zoom: 1, tYaw: 0.55, tPitch: 0.30, tZoom: 1 };
-let dirty = true, lastT = 0, cssW = 0, cssH = 0, dpr = 1;
+let dirty = true, clock = 0, away = false, lastT = 0, cssW = 0, cssH = 0, dpr = 1;
 
 /* ---------------- formatting ---------------- */
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
@@ -769,9 +776,10 @@ function stringEnds(m) {
   return Array.from({ length: m.n }, (_, i) => i === floor ? 0 : i < m.n - 1 && m.joints[i].on ? m.joints[i].height : null);
 }
 // On a tree, both are read off the wire once it has settled, and are only estimates.
+const newTree = () => showTree(Math.floor(Math.random() * 2 ** 25), +$('treeFull').value, true);
 const endsNow = () => ui.tree && treeSize ? treeSize.ends : stringEnds(M);
 function renderOut(m) {
-  const near = h => ftIn(Math.round(h * 12) / 12), t = ui.tree, est = treeSize;
+  const near = h => ftIn(Math.round(h * 12) / 12), t = ui.tree || booting, est = treeSize;
   const ends = t && !est ? Array(m.n).fill('…') : endsNow().map(h => h === null ? 'off the ' + (t ? 'tree' : 'cone') : h < (t ? 0.13 : 1e-9) ? 'at the floor' : t ? '≈ ' + near(h) : ftIn(h));
   const big = !t ? `${fx(m.sSpace * 12, 2)}″` : est ? `≈ ${fx(est.spacing * 12, 1)}″` : '…';
   $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${big}</p><p class="sm">${t ? 'average on this tree' : ftIn(m.sSpace) + ' along the slope'}</p></div>` +
@@ -996,6 +1004,17 @@ function drawWire(pass, alpha) {
   if (open) ctx.stroke();
   ctx.setLineDash([]);
 }
+/* Twinkle: each bulb flashes on its own, with its own rhythm, attack (rise) and decay (fade), and every flash
+   reaches a different brightness. The shaders in tree.js do the same sums. */
+function twinkleOf(g) {
+  const attack = 0.03 + 0.45 * hash(g, 1) ** 2, decay = 0.5 + 2.4 * hash(g, 2) ** 1.5, rest = 1.3 * hash(g, 3) ** 2;
+  return [attack + decay + rest, hash(g, 4) * 50, attack, decay]; // seconds between flashes, offset, attack, decay
+}
+function twinkleAt(w, t) {
+  const u = t / w[0] + w[1], n = Math.floor(u), s = (u - n) * w[0];
+  const env = s < w[2] ? s / w[2] : Math.max(0, 1 - (s - w[2]) / w[3]) ** 2;
+  return 0.26 + (0.5 + 0.8 * hash(n % 97, w[1])) * env;
+}
 function bulbColor(b) {
   if (ui.code) return STR_COLORS[b.s % STR_COLORS.length];
   if (ui.col === 'multi') return MULTI[b.g % MULTI.length];
@@ -1011,12 +1030,12 @@ function drawBulbs(pass, alpha) {
     if (ui.cone) side = b.on ? (faces(b.x, b.y, b.z, b.nx, b.ny, b.nz) ? 1 : 0) : (occluded(b.x, b.y, b.z) ? 0 : 1);
     if (side !== pass || !proj(b.x, b.y, b.z)) continue;
     const dim = (ui.hl >= 0 && ui.hl !== b.s ? 0.1 : 1) * alpha;
-    const c = bulbColor(b);
-    const r = Math.max(6, Math.min(70, glowW * pr.s * 1.6));
-    ctx.globalAlpha = dim * (pass === 0 ? 0.5 : 0.78);
+    const c = bulbColor(b), tw = ui.twinkle ? Math.min(1, twinkleAt(b.tw || (b.tw = twinkleOf(b.g)), clock)) : 1;
+    const r = (0.6 + 0.4 * tw) * Math.max(6, Math.min(70, glowW * pr.s * 1.6));
+    ctx.globalAlpha = tw * dim * (pass === 0 ? 0.5 : 0.78);
     ctx.drawImage(sprite(c), pr.x - r, pr.y - r, r * 2, r * 2);
     const cr = Math.max(1.3, Math.min(6, 0.26 / 12 * pr.s));
-    ctx.globalAlpha = dim;
+    ctx.globalAlpha = dim * tw;
     ctx.fillStyle = `rgb(${Math.min(255, c[0] + 90)},${Math.min(255, c[1] + 90)},${Math.min(255, c[2] + 90)})`;
     ctx.beginPath(); ctx.arc(pr.x, pr.y, cr, 0, 6.2832); ctx.fill();
   }
@@ -1203,10 +1222,10 @@ function drawJoints() {
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
-  if (!M) return;
+  if (!M || booting) return;
   setupCamera();
   if (ui.tree) {
-    view.render(C, cssW, cssH);
+    view.render(C, cssW, cssH, ui.twinkle ? clock : -1);
     if (ui.join) drawJoints();
     if (ui.anno) drawAnno();
     return;
@@ -1225,8 +1244,7 @@ function draw() {
 }
 
 /* ---------------- tree view (drawn by tree.js) ---------------- */
-let view = null, treeNow = null, treeSize = null, lookWas = '', sliding = false, treeLoad = null;
-const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+let booting = false, view = null, treeNow = null, treeSize = null, lookWas = '', sliding = false, treeLoad = null;
 let hist = []; try { hist = JSON.parse(localStorage.getItem('treeHistory') || '[]').filter(c => /^[2-9A-HJ-NP-Z]{5}-\d\d$/.test(c)); } catch (e) { }
 const treeCode = () => TreeView.encode(treeNow.seed, treeNow.full);
 function loadTree() { // Three.js, the needle photo and the growth code are fetched the first time they are needed
@@ -1236,7 +1254,7 @@ function loadTree() { // Three.js, the needle photo and the growth code are fetc
 }
 function treeLook() {
   const on = s => ui.hl < 0 || ui.hl === s ? 1 : 0.1, warm = ui.code ? [255, 220, 170] : ui.col === 'multi' ? [255, 170, 140] : LIGHT[ui.col];
-  return { floor: warm, bulbs: M.bulbs.map(b => bulbColor(b).map(v => v * on(b.s))), wire: (s, lit) => (ui.code ? STR_COLORS[s % STR_COLORS.length] : lit ? [52, 82, 56] : [150, 138, 110]).map(v => v * Math.max(0.3, on(s))) };
+  return { floor: warm, bulbs: M.bulbs.map(b => bulbColor(b).map(v => v * on(b.s))), twinkle: M.bulbs.map(b => twinkleOf(b.g)), wire: (s, lit) => (ui.code ? STR_COLORS[s % STR_COLORS.length] : lit ? [52, 82, 56] : [150, 138, 110]).map(v => v * Math.max(0.3, on(s))) };
 }
 // Regrow the tree (when it or its size changed) and drop the lights onto it.
 function placeTree(grow) {
@@ -1258,11 +1276,11 @@ function setMode(tree) {
 function showTree(seed, full, keep) {
   $('tTree').setAttribute('aria-busy', 'true');
   return loadTree().then(() => {
-    treeNow = { seed, full }; setMode(true); placeTree(true); renderOut(M); resize();
+    booting = false; treeNow = { seed, full }; setMode(true); placeTree(true); renderOut(M); resize();
     const code = treeCode(); $('treeCode').value = code; $('treeFull').value = full; $('treeNote').textContent = '';
     if (keep) { hist = [code, ...hist.filter(c => c.slice(0, 5) !== code.slice(0, 5))].slice(0, 20); try { localStorage.setItem('treeHistory', JSON.stringify(hist)); } catch (e) { } }
     listTrees();
-  }).catch(e => { console.error(e); setMode(false); renderOut(M); resize(); $('treeNote').textContent = 'Tree view could not start in this browser. Cone view still works.'; $('tTree').disabled = true; }).then(() => $('tTree').removeAttribute('aria-busy'));
+  }).catch(e => { console.error(e); booting = false; setMode(false); renderOut(M); resize(); $('treeNote').textContent = 'Tree view could not start in this browser. Cone view still works.'; $('tTree').disabled = true; }).then(() => $('tTree').removeAttribute('aria-busy'));
 }
 function showCone() { setMode(false); treeSize = null; renderOut(M); resize(); listTrees(); }
 
@@ -1271,8 +1289,9 @@ function resize() {
   const r = $('stage').getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
   // The Lucidex credit sits beside the button bar, or below the settings where the scene has no room for both.
-  const home = cssW >= 760 ? $('stage') : document.querySelector('aside');
+  const home = cssW >= 900 ? $('stage') : document.querySelector('aside');
   if ($('credit').parentNode !== home) home.appendChild($('credit'));
+  $('stage').classList.toggle('credited', home === $('stage'));
   // On phones the main measurements sit above the settings, so they don't cover the tree.
   const out = $('out');
   if (PHONE.matches !== (out.parentNode !== $('stage'))) PHONE.matches ? document.querySelector('aside').prepend(out) : $('stage').insertBefore(out, $('ovBot'));
@@ -1284,7 +1303,8 @@ function resize() {
 }
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 function frame(t) {
-  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  const was = lastT || t, dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  clock += dt; if (ui.twinkle) dirty = true;
   if (ui.auto && !drag) { cam.tYaw += dt * 0.35; }
   const k = 1 - Math.exp(-dt * 10);
   const dy = angDiff(cam.yaw, cam.tYaw), dp = cam.tPitch - cam.pitch, dz = cam.tZoom - cam.zoom;
@@ -1293,12 +1313,13 @@ function frame(t) {
     $('tilt').value = (cam.pitch * 180 / Math.PI).toFixed(1);
   }
   if (ui.tree && view && !view.settled && !sliding) {
-    view.tick(CALM ? 1e4 : 2); dirty = true;
+    view.tick(CALM ? 1e4 : Math.max(1, Math.min(8, Math.round((t - was) * 0.12)))); // about 2 seconds, whatever the frame rate
+    dirty = true;
     if (view.settled) { treeSize = view.measure(); renderOut(M); }
   }
   const lookNow = [ui.col, ui.code, ui.hl].join();
   if (ui.tree && lookNow !== lookWas) { lookWas = lookNow; view.setLook(treeLook()); dirty = true; }
-  if (dirty) {
+  if (dirty && !away) { // nothing is drawn while the scene is scrolled out of sight
     dirty = false;
     try { draw(); } catch (e) { console.error(e); document.body.classList.add('fail'); return; }
   }
@@ -1346,11 +1367,11 @@ function toggle(id, key) {
   const el = $(id);
   el.addEventListener('click', () => { ui[key] = !ui[key]; el.setAttribute('aria-pressed', ui[key]); dirty = true; });
 }
-toggle('tAuto', 'auto');
+toggle('tAuto', 'auto'); toggle('tTwinkle', 'twinkle'); $('tAuto').setAttribute('aria-pressed', ui.auto);
 // Cone brings back the cone from Tree view; when the cone is showing, it hides or shows it.
 $('tCone').addEventListener('click', () => { if (ui.tree) { ui.cone = true; showCone(); } else { ui.cone = !ui.cone; $('tCone').setAttribute('aria-pressed', ui.cone); } dirty = true; });
 if (!('WebGL2RenderingContext' in window)) { $('tTree').hidden = true; $('treeSec').hidden = true; }
-$('tTree').addEventListener('click', () => { if ($('tTree').getAttribute('aria-busy') !== 'true') showTree(Math.floor(Math.random() * 2 ** 25), +$('treeFull').value, true); });
+$('tTree').addEventListener('click', () => { if ($('tTree').getAttribute('aria-busy') !== 'true') newTree(); });
 $('treeFull').addEventListener('input', () => { if (!ui.tree) return; sliding = true; treeNow.full = +$('treeFull').value; placeTree(true); $('treeCode').value = treeCode(); });
 $('treeFull').addEventListener('change', () => { sliding = false; if (ui.tree) showTree(treeNow.seed, +$('treeFull').value, true); });
 $('treeCode').addEventListener('change', () => {
@@ -1373,17 +1394,20 @@ $('hlSel').addEventListener('change', e => { ui.hl = +e.target.value; dirty = tr
 $('reset').addEventListener('click', () => {
   P = Object.assign({}, DEF); preset = DEF_PRESET; ui.hl = -1; syncInputs(); recalc(); $('hlSel').value = '-1';
   cam.tYaw = cam.yaw + angDiff(cam.yaw, 0.55); cam.tPitch = 0.30; cam.tZoom = 1; setViewChip('persp');
+  ui.auto = !CALM; ui.twinkle = false; $('tAuto').setAttribute('aria-pressed', ui.auto); $('tTwinkle').setAttribute('aria-pressed', false);
+  if (!ui.tree && !$('tTree').hidden && !$('tTree').disabled) treeNow ? showTree(treeNow.seed, treeNow.full, false) : newTree();
 });
 
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
 // Once the tree has scrolled away, the measurements bar offers a way back to it.
-if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(e => $('out').classList.toggle('pinned', !e[e.length - 1].isIntersecting)).observe($('stage'));
+if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(e => { away = !e[e.length - 1].isIntersecting; $('out').classList.toggle('pinned', away); dirty = true; }).observe($('stage'));
 const glide = top => window.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 $('out').addEventListener('click', e => { if (e.target.id === 'toTree') glide(0); });
 $('toSet').addEventListener('click', () => glide(document.querySelector('aside').getBoundingClientRect().top + window.scrollY));
 if (window.matchMedia) { try { matchMedia('(resolution: 1dppx)').addEventListener('change', resize); } catch (e) { } }
 
+booting = !$('tTree').hidden; // the planner opens on a tree: the last one seen on this device, or a new one
 syncInputs();
 recalc();
 listTrees();
@@ -1391,6 +1415,7 @@ resize();
 document.body.classList.add('live');
 resize();
 window.__planner = { get M() { return M; }, formulas: () => formulaValues(M), P, ui, cam, get tree() { return view; }, get treeSize() { return treeSize; }, draw: () => { dirty = true; }, renderNow: () => { draw(); } };
+if (booting) { setMode(true); ui.tree = false; const c = hist[0]; loadTree().then(() => { const t = c && TreeView.decode(c); return t ? showTree(t.seed, t.full, false) : newTree(); }, () => showTree(0, 70, false)); }
 requestAnimationFrame(frame);
 })();
 

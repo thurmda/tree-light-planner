@@ -12,6 +12,7 @@ An interactive 3D planner for wrapping Christmas lights in a uniform spiral arou
 - Shows the working: a panel on the left gives every formula in words with your numbers filled in, and a second tab explains each term.
 - Presets for common retail strings (LED mini, 5 mm wide-angle, commercial mini, C7/C9), or enter your own figures.
 - Tree view: grows a random Douglas fir at your height and diameter, then drops the lights onto it, where they catch on branches and sag. Set how full the tree is, share it by its code, or go back to a recent one.
+- Twinkle: every bulb flashes on its own, with its own rhythm, attack and decay.
 - Runs without a server or internet connection. It works on desktop, tablet and phone.
 
 To use it offline, download the whole folder and open `index.html` in a browser. Cone view needs only `index.html`; Tree view also needs `tree.js` and `vendor/`, which are loaded the first time you tap Tree.

@@ -96,7 +96,7 @@ function create(canvas) {
   // ---------- Meshes ----------
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .05, 2000);
-  const shared = { uCone: { value: [RI, HI] }, uGlow: { value: 1 }, uFull: { value: .7 } };
+  const shared = { uCone: { value: [RI, HI] }, uGlow: { value: 1 }, uFull: { value: .7 }, uTime: { value: -1 } };
   const LIGHT = `
     uniform float uGlow, uFull; uniform vec2 uCone;
     vec3 shade(vec3 base, vec3 n, vec3 p){
@@ -108,12 +108,21 @@ function create(canvas) {
     }`;
   const tex = new THREE.TextureLoader().load(window.TREE_NEEDLES, () => { api.ready = true; api.onchange(); });
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const TWINKLE = `
+      uniform float uTime; // seconds, or below zero when twinkle is off
+      float level(vec4 w){ // the same sums as twinkleAt() in index.html
+        if (uTime < 0.) return 1.;
+        float u = uTime / w.x + w.y, n = floor(u), s = (u - n) * w.x;
+        float env = s < w.z ? s / w.z : pow(max(0., 1. - (s - w.z) / w.w), 2.);
+        return .26 + (.5 + .8 * fract(sin(mod(n, 97.) * 127.1 + w.y * 311.7) * 43758.5453)) * env;
+      }`;
   const needleMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uMap: { value: tex } }, side: THREE.DoubleSide, alphaToCoverage: true,
-    vertexShader: `
-      attribute vec4 aPos, aDir; attribute float aKind; attribute vec3 aLit; varying vec2 vUv; varying vec3 vP, vN; varying float vJ, vNew; varying vec3 vLit;
+    vertexShader: TWINKLE + `
+      attribute vec4 aPos, aDir; attribute float aKind; attribute vec3 aLit, aRest; attribute vec4 aBeat; varying vec2 vUv; varying vec3 vP, vN; varying float vJ, vNew; varying vec3 vLit;
       void main(){
-        vec3 d = aDir.xyz; float size = aPos.w; vJ = aDir.w; vNew = step(.5, aKind); vLit = aLit; float across = position.x * mix(1.05, aKind > 1.5 ? .78 : .62, vNew) - .04 * vNew;
+        vec3 d = aDir.xyz; float size = aPos.w; vJ = aDir.w; vNew = step(.5, aKind); vLit = aLit * level(aBeat) + aRest * (uTime < 0. ? 1. : .55); // the nearest bulb's light follows its twinkle
+        float across = position.x * mix(1.05, aKind > 1.5 ? .78 : .62, vNew) - .04 * vNew;
         vec3 s0 = normalize(cross(d, abs(d.y) > .95 ? vec3(1.,0.,0.) : vec3(0.,1.,0.))), u0 = cross(s0, d);
         float roll = position.z + (vJ - .5) * 1.5;               // two crossed cards, each turned a little differently
         vec3 s = s0 * cos(roll) + u0 * sin(roll), u = -s0 * sin(roll) + u0 * cos(roll);
@@ -160,13 +169,13 @@ function create(canvas) {
   for (const o of [needles, woodMesh, floor]) o.frustumCulled = false;
   scene.add(floor, woodMesh, needles);
 
-  let tree = [], lit = null;
+  let tree = [], lit = null, rest = null, beat = null;
   function build(seed, full) {
     const { sprays, wood } = grow(seed, full), n = sprays.length, A = new Float32Array(n * 4), B = new Float32Array(n * 4), D = new Float32Array(n);
     sprays.forEach((s, i) => { A.set([s[0], s[1], s[2], s[6]], i * 4); B.set([s[3], s[4], s[5], s[7]], i * 4); D[i] = s[8]; });
-    tree = sprays; lit = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); lit.setUsage(THREE.DynamicDrawUsage);
+    tree = sprays; lit = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); rest = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); beat = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); for (const a of [lit, rest, beat]) a.setUsage(THREE.DynamicDrawUsage);
     card.dispose(); card.setAttribute('aPos', new THREE.InstancedBufferAttribute(A, 4)); card.setAttribute('aDir', new THREE.InstancedBufferAttribute(B, 4));
-    card.setAttribute('aKind', new THREE.InstancedBufferAttribute(D, 1)); card.setAttribute('aLit', lit); card.instanceCount = n; shared.uFull.value = full / 99;
+    card.setAttribute('aKind', new THREE.InstancedBufferAttribute(D, 1)); card.setAttribute('aLit', lit); card.setAttribute('aRest', rest); card.setAttribute('aBeat', beat); card.instanceCount = n; shared.uFull.value = full / 99;
     const P = [], N = [], I = [], K = 5;
     for (const w of wood) { const base = P.length / 3, m = w.pts.length;
       w.pts.forEach((p, i) => { const q = w.pts[Math.min(m - 1, i + 1)], o = w.pts[Math.max(0, i - 1)], d = new THREE.Vector3(q[0] - o[0], q[1] - o[1], q[2] - o[2]).normalize();
@@ -220,11 +229,11 @@ function create(canvas) {
 
   const wireGeo = new THREE.BufferGeometry(), wire = new THREE.Line(wireGeo, new THREE.LineBasicMaterial({ vertexColors: true })), cordGeo = new THREE.BufferGeometry(), cord = new THREE.LineSegments(cordGeo, new THREE.LineBasicMaterial({ color: 0x8a8068 })); // cord: wire reserved off the tree
   const bulbs = new THREE.BufferGeometry();
-  const bulbMat = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 1 }, uMin: { value: 8 } }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec3 aColor; varying vec3 vC; uniform float uPx, uMin; void main(){ vC = aColor; vec4 v = viewMatrix * vec4(position, 1.); v.z += .14; gl_PointSize = max(uMin, uPx / -v.z); gl_Position = projectionMatrix * v; }`,
+  const bulbMat = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 1 }, uMin: { value: 8 }, uTime: shared.uTime }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending,
+    vertexShader: TWINKLE + `attribute vec4 aBeat; attribute vec3 aColor; varying vec3 vC; uniform float uPx, uMin; void main(){ float l = level(aBeat); vC = aColor * min(l, 1.15); vec4 v = viewMatrix * vec4(position, 1.); v.z += .14; gl_PointSize = max(uMin, uPx / -v.z) * (.7 + .3 * l); gl_Position = projectionMatrix * v; }`,
     fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float core = smoothstep(.2, .1, d), glow = pow(1. - d, 3.) * .5; gl_FragColor = vec4(vC * glow * 1.2 + min(vec3(1.), vC + .42 * max(vC.r, max(vC.g, vC.b))) * core, 0.); }` });
   const points = new THREE.Points(bulbs, bulbMat); for (const o of [wire, cord, points]) { o.frustumCulled = false; scene.add(o); }
-  let bulbPos, bulbCol, colors = [];
+  let bulbPos, bulbCol, bulbBeat, colors = [];
 
   // A new length of wire: M is the planner's model, in real feet.
   function setWire(model) {
@@ -234,7 +243,7 @@ function create(canvas) {
     const c = []; for (let j = 0; j + 1 < m.wire.n; j++) if (!m.wire.on[j] && !m.wire.on[j + 1]) for (const q of [j, j + 1]) c.push(m.wire.x[q] / scale, m.wire.y[q] / scale, m.wire.z[q] / scale);
     cordGeo.dispose(); cordGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); cord.visible = c.length > 0;
     const n = m.bulbs.length; bulbs.dispose(); bulbPos = new THREE.BufferAttribute(new Float32Array(n * 3), 3); bulbCol = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
-    bulbPos.setUsage(THREE.DynamicDrawUsage); bulbs.setAttribute('position', bulbPos); bulbs.setAttribute('aColor', bulbCol);
+    bulbPos.setUsage(THREE.DynamicDrawUsage); bulbs.setAttribute('position', bulbPos); bulbs.setAttribute('aColor', bulbCol); bulbBeat = new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4); bulbs.setAttribute('aBeat', bulbBeat);
     hang(); if (colors.length === n) recolor(); follow(true);
   }
   function node(u) { const t = Math.max(0, Math.min(NW - 1.001, (u - off) / scale / GAP)), i = t | 0, k = t - i; return [0, 1, 2].map(c => X[i * 3 + c] * (1 - k) + X[i * 3 + 3 + c] * k); }
@@ -243,14 +252,15 @@ function create(canvas) {
     bulbPos.needsUpdate = wireGeo.attributes.position.needsUpdate = true; if (!relight || colors.length !== m.bulbs.length) return;
     const S = .5, near = new Map(), at = v => Math.floor(v / S), key = (i, j, k) => (i + 200) * 1e6 + (j + 9) * 1e3 + k + 200, p = bulbPos.array;
     for (let i = 0; i < bulbPos.count; i++) { const k = key(at(p[i * 3]), at(p[i * 3 + 1]), at(p[i * 3 + 2])); near.has(k) ? near.get(k).push(i) : near.set(k, [i]); }
-    tree.forEach((q, n) => { const e = q[6] * .6, x = q[0] + q[3] * e, y = q[1] + q[4] * e, z = q[2] + q[5] * e; let r = 0, g = 0, b = 0;
-      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const l = near.get(key(at(x) + i, at(y) + j, at(z) + k)); if (l) for (const a of l) { const d = (p[a * 3] - x) ** 2 + (p[a * 3 + 1] - y) ** 2 + (p[a * 3 + 2] - z) ** 2; if (d < .25) { const w = (1 - d * 4) ** 2 / (1 + d * 40), c = colors[a]; r += w * c[0]; g += w * c[1]; b += w * c[2]; } } }
-      const top = Math.max(r, g, b, 1.3) / 1.3; lit.array[n * 3] = r / top; lit.array[n * 3 + 1] = g / top; lit.array[n * 3 + 2] = b / top; });
-    lit.needsUpdate = true;
+    tree.forEach((q, n) => { const e = q[6] * .6, x = q[0] + q[3] * e, y = q[1] + q[4] * e, z = q[2] + q[5] * e; let r = 0, g = 0, b = 0, most = 0, who = -1;
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const l = near.get(key(at(x) + i, at(y) + j, at(z) + k)); if (l) for (const a of l) { const d = (p[a * 3] - x) ** 2 + (p[a * 3 + 1] - y) ** 2 + (p[a * 3 + 2] - z) ** 2; if (d < .25) { const w = (1 - d * 4) ** 2 / (1 + d * 40), c = colors[a]; if (w > most) { most = w; who = a; } r += w * c[0]; g += w * c[1]; b += w * c[2]; } } }
+      const top = Math.max(r, g, b, 1.3) / 1.3, c = who < 0 ? [0, 0, 0] : colors[who].map(v => v * most);
+      lit.array.set(c.map(v => v / top), n * 3); rest.array.set([(r - c[0]) / top, (g - c[1]) / top, (b - c[2]) / top], n * 3); if (who >= 0) beat.array.set(look.twinkle[who], n * 4); });
+    lit.needsUpdate = rest.needsUpdate = beat.needsUpdate = true;
   }
   let look = null;
   function recolor() {
-    look.bulbs.forEach((c, i) => bulbCol.array.set(c.map(v => v / 255), i * 3)); bulbCol.needsUpdate = true;
+    look.bulbs.forEach((c, i) => bulbCol.array.set(c.map(v => v / 255), i * 3)); bulbCol.needsUpdate = true; look.twinkle.forEach((w, i) => bulbBeat.array.set(w, i * 4)); bulbBeat.needsUpdate = true;
     const w = wireGeo.attributes.color, per = m.Ls + m.conn;
     for (let i = 0; i < NW; i++) { const u = off + i * GAP * scale, s = Math.min(m.n - 1, Math.floor(u / per)), q = u - s * per; w.array.set(look.wire(s, q >= m.lead && q <= m.lead + m.spanPer).map(lin), i * 3); }
     w.needsUpdate = true; floorMat.uniforms.uC.value.set(...look.floor.map(v => v / 255));
@@ -266,9 +276,9 @@ function create(canvas) {
       shared.uCone.value = [RI, HI]; floorMat.uniforms.uR.value = Math.max(R * 2.8, H * .65); floorMat.uniforms.uTree.value = R; build(seed, full);
     },
     setWire,
-    // bulbs: a color for each bulb; wire(string, lit): the color of a stretch of wire; floor: the glow under the tree
+    // bulbs: a color for each bulb; twinkle: [period, offset, attack, decay] for each; wire(string, lit): the color of a stretch of wire; floor: the glow under the tree
     setLook(l) { look = l; colors = l.bulbs.map(c => c.map(lin)); if (m && colors.length === m.bulbs.length) { recolor(); follow(true); } },
-    showLights(on) { wire.visible = points.visible = on; cord.visible = on && cordGeo.attributes.position && cordGeo.attributes.position.count > 0; if (!on) { lit.array.fill(0); lit.needsUpdate = true; } },
+    showLights(on) { wire.visible = points.visible = on; cord.visible = on && cordGeo.attributes.position && cordGeo.attributes.position.count > 0; if (!on) { lit.array.fill(0); rest.array.fill(0); lit.needsUpdate = rest.needsUpdate = true; } },
     tick(n) { for (let i = 0; i < n && steps < STEPS; i++) step(); follow(steps % 12 < n || steps >= STEPS); },
     point(u) { return node(u).map(v => v * scale); },
     // Where the settled wire passes the side facing `phi`, nearest the middle: two points one turn apart, in real feet.
@@ -288,7 +298,8 @@ function create(canvas) {
     },
     resize(w, h, ratio) { gl.setPixelRatio(Math.min(2, ratio)); gl.setSize(w, h, false); },
     // C is the planner's camera, so both canvases line up exactly.
-    render(C, w, h) {
+    render(C, w, h, time) { // time: seconds to twinkle by, or -1
+      shared.uTime.value = time;
       cam.aspect = w / h; cam.position.set(C.px / scale, C.py / scale, C.pz / scale); cam.up.set(0, 1, 0); cam.lookAt(C.tx / scale, C.ty / scale, C.tz / scale);
       cam.setViewOffset(w, h, w / 2 - C.cx, h / 2 - C.cy, w, h); const r = gl.getPixelRatio(); bulbMat.uniforms.uPx.value = .34 / scale * C.F * r; bulbMat.uniforms.uMin.value = 9 * r * Math.min(1, Math.sqrt(700 / m.bulbs.length));
       gl.render(scene, cam);
