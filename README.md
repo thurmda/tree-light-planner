@@ -15,6 +15,6 @@ An interactive 3D planner for wrapping Christmas lights in a uniform spiral arou
 - Twinkle: every bulb flashes on its own, with its own rhythm, attack and decay.
 - Runs without a server or internet connection. It works on desktop, tablet and phone.
 
-To use it offline, download the whole folder and open `index.html` in a browser. Cone view needs only `index.html`; Tree view also needs `tree.js` and `vendor/`, which are loaded the first time you tap Tree.
+To use it offline, download the whole folder and open `index.html` in a browser. Cone view needs only `index.html`; Tree view also needs `tree.js` and `vendor/`, which load when it opens.
 
 Tree view uses parts of Three.js and a needle photo from EZ-Tree, both under the MIT license. See `vendor/LICENSES.md`.
