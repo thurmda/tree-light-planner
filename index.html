@@ -28,6 +28,13 @@ body{--top:120px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cv:active{cursor:grabbing}
 body.live #cv{display:block}
+#tv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+body.live.tree:not(.fail) #tv{display:block}
+#fullGrp{align-items:center;gap:10px;padding:3px 12px;color:var(--muted);font-size:12.5px}
+#fullGrp[hidden]{display:none}
+#fullGrp input{width:130px;accent-color:var(--gold)}
+#treeCode{text-transform:uppercase;letter-spacing:.05em}
+#tTree[aria-busy="true"]{opacity:.6}
 #fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:10px}
 #fallback svg{max-width:100%;max-height:82%;height:auto}
 #fallback p{margin:0;color:var(--muted);font-size:12.5px;text-align:center;max-width:420px}
@@ -198,7 +205,10 @@ h3:first-child{margin-top:2px}
   #stage{position:relative;height:100vh;height:100svh;min-height:300px}
   #ovTop{top:max(8px,env(safe-area-inset-top))}
   #ovBot{bottom:max(8px,env(safe-area-inset-bottom))}
-  #ovBot .grp{flex:1}
+  #ovBot{flex-wrap:wrap}
+  #ovBot .grp{flex:1 0 100%}
+  #fullGrp{min-height:44px;font-size:13px}
+  #fullGrp input{flex:1;min-width:0;height:36px}
   #ovBot .chip{flex:1 1 auto}
   .chip{min-height:40px;padding:6px 9px;font-size:13px}
   .chip.icon{min-width:44px;font-size:20px}
@@ -231,9 +241,17 @@ h3:first-child{margin-top:2px}
 @media (max-width:374px){
   .chip{padding:6px}
   .chip.icon{min-width:36px}
+  #ovBot .chip{padding:6px 4px}
 }
 @media (max-width:740px) and (orientation:landscape) and (max-height:520px){
   aside #out .sm{display:none}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:800px){
+  #ovBot{flex-wrap:nowrap}
+  #ovBot .grp{flex:0 0 auto}
+  #ovBot .chip{padding:6px 7px}
+  #ovBot #fullGrp{flex:1 1 0;min-width:0;padding:3px 10px}
+  #fullGrp label,#fullGrp span{display:none}
 }
 /* On its side: the tree on the left, the settings scrolling on the right. */
 @media (orientation:landscape) and (max-height:520px){
@@ -269,6 +287,7 @@ h3:first-child{margin-top:2px}
   <main id="stage" aria-label="3D view of the lit cone">
     <button id="fxTab" aria-controls="fx" aria-expanded="false">Formulas</button>
     <button id="toSet">Settings</button>
+    <canvas id="tv" aria-hidden="true"></canvas>
     <canvas id="cv" aria-label="Interactive 3D cone. Drag to rotate, pinch or scroll to zoom." role="img"></canvas>
     <div id="fallback">
       <svg viewBox="0 0 360 440" width="360" height="440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view of a 7 ft cone wrapped with 200 lights in a 10.8-turn spiral">
@@ -299,9 +318,11 @@ h3:first-child{margin-top:2px}
     </div>
     <div id="out" role="region" aria-label="Main measurements"></div>
     <div class="ov" id="ovBot">
+      <div class="grp" id="fullGrp" hidden><label for="treeFull">Sparse</label><input id="treeFull" type="range" min="0" max="99" value="70" aria-label="Tree fullness, sparse to full"><span>Full</span></div>
       <div class="grp">
         <button class="chip" id="tAuto" aria-pressed="false"><span class="long">Auto-rotate</span><span class="short">Spin</span></button>
         <button class="chip" id="tCone" aria-pressed="true">Cone</button>
+        <button class="chip" id="tTree" aria-pressed="false" title="Grow a new tree">Tree</button>
         <button class="chip" id="tAnno" aria-pressed="true"><span class="long">Measurements</span><span class="short">Sizes</span></button>
         <button class="chip" id="tJoin" aria-pressed="true"><span class="long">Connections</span><span class="short">Joints</span></button>
         <button class="chip" id="tCode" aria-pressed="false"><span class="long">Color-code strings</span><span class="short">Colors</span></button>
@@ -352,8 +373,19 @@ h3:first-child{margin-top:2px}
       </div>
     </section>
 
+    <section id="treeSec">
+      <h2>3 <b>·</b> Tree</h2>
+      <div class="body">
+        <p class="note" style="margin-top:2px">Tap Tree on the scene for a random Douglas fir at your height and diameter. Tap it again for another. The lights catch on its branches and sag, so its spacing is an estimate; the marking guide below is for the cone.</p>
+        <div class="f"><label for="treeCode">Tree code<small>Type or paste one to see that tree</small></label><div class="in"><input id="treeCode" type="text" maxlength="8" placeholder="K7QFM-70" autocomplete="off" autocapitalize="characters" spellcheck="false"></div></div>
+        <p class="note" id="treeNote" role="status"></p>
+        <div class="row2"><div>Recent trees</div><div class="in" style="margin-top:4px"><select id="treeHist" aria-label="Recent trees"></select></div></div>
+        <button class="btn" id="treeCopy" style="margin:6px 0 4px">Copy this tree’s code</button>
+      </div>
+    </section>
+
     <section>
-      <h2>3 <b>·</b> Calculated installation measurements</h2>
+      <h2>4 <b>·</b> Calculated installation measurements</h2>
       <div class="body" id="results"></div>
     </section>
   </aside>
@@ -551,7 +583,7 @@ const LIGHT = { warm: [255, 188, 105], cool: [190, 218, 255] };
 
 let P = Object.assign({}, DEF);
 let M = null;
-const ui = { cone: true, anno: true, join: true, code: false, auto: false, col: 'warm', hl: -1 };
+const ui = { cone: true, anno: true, join: true, code: false, auto: false, col: 'warm', hl: -1, tree: false };
 const cam = { yaw: 0.55, pitch: 0.30, zoom: 1, tYaw: 0.55, tPitch: 0.30, tZoom: 1 };
 let dirty = true, lastT = 0, cssW = 0, cssH = 0, dpr = 1;
 
@@ -736,9 +768,13 @@ function stringEnds(m) {
   const past = m.resAt === 'base' ? m.joints.findIndex(j => !j.on) : -1, floor = past < 0 ? m.n - 1 : past;
   return Array.from({ length: m.n }, (_, i) => i === floor ? 0 : i < m.n - 1 && m.joints[i].on ? m.joints[i].height : null);
 }
+// On a tree, both are read off the wire once it has settled, and are only estimates.
+const endsNow = () => ui.tree && treeSize ? treeSize.ends : stringEnds(M);
 function renderOut(m) {
-  const ends = stringEnds(m).map(h => h === null ? 'off the cone' : h === 0 ? 'at the floor' : ftIn(h));
-  $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${fx(m.sSpace * 12, 2)}″</p><p class="sm">${ftIn(m.sSpace)} along the slope</p></div>` +
+  const near = h => ftIn(Math.round(h * 12) / 12), t = ui.tree, est = treeSize;
+  const ends = t && !est ? Array(m.n).fill('…') : endsNow().map(h => h === null ? 'off the ' + (t ? 'tree' : 'cone') : h < (t ? 0.13 : 1e-9) ? 'at the floor' : t ? '≈ ' + near(h) : ftIn(h));
+  const big = !t ? `${fx(m.sSpace * 12, 2)}″` : est ? `≈ ${fx(est.spacing * 12, 1)}″` : '…';
+  $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${big}</p><p class="sm">${t ? 'average on this tree' : ftIn(m.sSpace) + ' along the slope'}</p></div>` +
     `<div><h2><span class="long">Height where each string ends</span><span class="short">String end heights</span></h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li><span><i class="dot" style="background:rgb(${STR_COLORS[i % STR_COLORS.length]})"></i>String ${i + 1}</span><b>${h}</b></li>`).join('') + '</ul></div><button class="btn" id="toTree" aria-label="Back to the tree">↑ Tree</button>';
   measureInsets();
 }
@@ -775,6 +811,7 @@ function recalc() {
     buildHlOptions();
     renderResults(M, null);
     renderPanel(M);
+    if (ui.tree) placeTree(fit);
     renderOut(M);
   }
   dirty = true;
@@ -867,7 +904,7 @@ function measureInsets() {
   const o = $('out'), inScene = o.parentNode === $('stage'), strip = !inScene || st.width < 480;
   o.classList.toggle('strip', strip); o.style.top = inScene ? (a.bottom - st.top + 8) + 'px' : '';
   if (inScene && strip) insT = Math.max(insT, o.getBoundingClientRect().bottom - st.top + 4);
-  if (insT + insB > cssH * 0.5) { insT = insB = 0; }
+  if (insT + insB > cssH * (ui.tree ? 0.62 : 0.5)) { insT = insB = 0; }
 }
 function fitDist() {
   const hA = Math.max(1, cssH - insT - insB), asp = cssW / hA, t = Math.tan(FOV / 2) * hA / cssH, th = Math.atan(t * asp);
@@ -1071,7 +1108,7 @@ function drawSections(off, tk) {
   const H = M.H, d = M.R + off * 0.45, x = -C.rx * d, z = -C.rz * d;
   const px = C.rx * tk * 0.6, pz = C.rz * tk * 0.6, labels = [];
   let top = H, lastY = -Infinity;
-  stringEnds(M).forEach((h, i) => {
+  endsNow().forEach((h, i) => {
     if (h === null) return;
     const rgb = ui.code ? STR_COLORS[i % STR_COLORS.length] : null, dim = ui.hl >= 0 && ui.hl !== i ? 0.25 : 1;
     ctx.globalAlpha = dim;
@@ -1083,7 +1120,7 @@ function drawSections(off, tk) {
     if (!s) return;
     if (Math.abs(s[3] - s[1]) > 44) labels.push([(s[0] + s[2]) / 2, (s[1] + s[3]) / 2, String(i + 1), 'center', rgb, dim]);
     // Heights too close to the one above, or on a scene too narrow for them, are left to the list.
-    if (h > 0 && cssW >= 480 && !PHONE.matches && s[3] - lastY > 21) { labels.push([s[2] + 8, s[3], ftIn(h), 'left', rgb, dim]); lastY = s[3]; }
+    if (h > 0 && cssW >= 480 && !PHONE.matches && s[3] - lastY > 21) { labels.push([s[2] + 8, s[3], ui.tree ? '≈ ' + ftIn(Math.round(h * 12) / 12) : ftIn(h), 'left', rgb, dim]); lastY = s[3]; }
   });
   labels.forEach(l => { ctx.globalAlpha = l[5]; tag(l[0], l[1], l[2], l[3], true, l[4]); });
   ctx.globalAlpha = 1;
@@ -1114,7 +1151,14 @@ function drawAnno() {
   tick([-hrx * R + dzx, 0, -hrz * R + dzz], htx * tk, 0, htz * tk); tick([hrx * R + dzx, 0, hrz * R + dzz], htx * tk, 0, htz * tk);
   if (d) tag((d[0] + d[2]) / 2, Math.max(d[1], d[3]) + 16, `⌀ ${ftIn(M.D)}`, 'center');
   // coil spacing on the meridian facing the viewer
-  if (M.N >= 1.2) {
+  if (ui.tree) {
+    const g = treeSize && view.gap(Math.atan2(htz, htx));
+    if (g && cam.pitch < 1.15) {
+      const o = 0.12 + off * 0.3, a = g.a, b = g.b, ao = [a[0] + htx * o, a[1], a[2] + htz * o], bo = [b[0] + htx * o, b[1], b[2] + htz * o], px = hrx * tk * 0.6, pz = hrz * tk * 0.6;
+      line3(a, ao, [2, 2]); line3(b, bo, [2, 2]); const q = line3(ao, bo); tick(ao, px, 0, pz); tick(bo, px, 0, pz);
+      if (q) tag((q[0] + q[2]) / 2 + 10, (q[1] + q[3]) / 2, `≈ ${fx(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 12, 1)}″ here`, 'left', true);
+    }
+  } else if (M.N >= 1.2) {
     const phc = Math.atan2(htz, htx);
     const TAU = Math.PI * 2;
     let th0 = ((2 * Math.PI / 4 - phc) % TAU + TAU) % TAU; // START_PHASE − φ
@@ -1141,9 +1185,10 @@ function drawAnno() {
 function drawJoints() {
   if (M.n < 2) return;
   for (const j of M.joints) {
-    const p = j.p;
-    let hidden = false;
-    if (ui.cone) hidden = j.on ? !faces(p.x, p.y, p.z, p.nx, p.ny, p.nz) : occluded(p.x, p.y, p.z);
+    let p = j.p, hidden = false;
+    if (ui.tree) {
+      if (j.on) { const q = view.point(j.u); p = { x: q[0], y: q[1], z: q[2] }; hidden = p.x * C.px + p.z * C.pz < 0; }
+    } else if (ui.cone) hidden = j.on ? !faces(p.x, p.y, p.z, p.nx, p.ny, p.nz) : occluded(p.x, p.y, p.z);
     if (!proj(p.x, p.y, p.z)) continue;
     const r = Math.max(6, Math.min(14, 0.09 * pr.s));
     ctx.globalAlpha = hidden ? 0.35 : 1;
@@ -1160,6 +1205,12 @@ function draw() {
   ctx.clearRect(0, 0, cssW, cssH);
   if (!M) return;
   setupCamera();
+  if (ui.tree) {
+    view.render(C, cssW, cssH);
+    if (ui.join) drawJoints();
+    if (ui.anno) drawAnno();
+    return;
+  }
   drawGround();
   projectWire();
   if (ui.cone) {
@@ -1173,6 +1224,48 @@ function draw() {
   if (ui.anno) drawAnno();
 }
 
+/* ---------------- tree view (drawn by tree.js) ---------------- */
+let view = null, treeNow = null, treeSize = null, lookWas = '', sliding = false, treeLoad = null;
+const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+let hist = []; try { hist = JSON.parse(localStorage.getItem('treeHistory') || '[]').filter(c => /^[2-9A-HJ-NP-Z]{5}-\d\d$/.test(c)); } catch (e) { }
+const treeCode = () => TreeView.encode(treeNow.seed, treeNow.full);
+function loadTree() { // Three.js, the needle photo and the growth code are fetched the first time they are needed
+  return treeLoad = treeLoad || ['vendor/three.min.js', 'vendor/needles.js', 'tree.js'].reduce((p, src) => p.then(() => new Promise((ok, no) => {
+    const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error(src)); document.head.appendChild(el);
+  })), Promise.resolve()).then(() => { view = TreeView.create($('tv')); view.onchange = () => { dirty = true; }; view.resize(cssW, cssH, dpr); }).catch(e => { treeLoad = null; view = null; throw e; });
+}
+function treeLook() {
+  const on = s => ui.hl < 0 || ui.hl === s ? 1 : 0.1, warm = ui.code ? [255, 220, 170] : ui.col === 'multi' ? [255, 170, 140] : LIGHT[ui.col];
+  return { floor: warm, bulbs: M.bulbs.map(b => bulbColor(b).map(v => v * on(b.s))), wire: (s, lit) => (ui.code ? STR_COLORS[s % STR_COLORS.length] : lit ? [52, 82, 56] : [150, 138, 110]).map(v => v * Math.max(0.3, on(s))) };
+}
+// Regrow the tree (when it or its size changed) and drop the lights onto it.
+function placeTree(grow) {
+  if (grow) view.setTree(treeNow.seed, treeNow.full, M.H, M.R);
+  treeSize = null; view.showLights(!sliding);
+  if (!sliding) { lookWas = [ui.col, ui.code, ui.hl].join(); view.setLook(treeLook()); view.setWire(M); view.showLights(true); }
+  dirty = true;
+}
+function listTrees() {
+  const now = ui.tree ? treeCode() : '';
+  $('treeHist').innerHTML = (hist.length ? '' : '<option value="">None yet</option>') + (hist.length && !hist.includes(now) ? '<option value="">Choose a tree</option>' : '') + hist.map(c => `<option>${c}</option>`).join('');
+  $('treeHist').value = hist.includes(now) ? now : ''; $('treeHist').disabled = !hist.length; $('treeCopy').disabled = !ui.tree;
+}
+function setMode(tree) {
+  ui.tree = tree; document.body.classList.toggle('tree', tree); $('fullGrp').hidden = !tree;
+  $('tTree').setAttribute('aria-pressed', tree); $('tCone').setAttribute('aria-pressed', !tree && ui.cone);
+  cv.setAttribute('aria-label', `Interactive 3D ${tree ? 'tree' : 'cone'}. Drag to rotate, pinch or scroll to zoom.`);
+}
+function showTree(seed, full, keep) {
+  $('tTree').setAttribute('aria-busy', 'true');
+  return loadTree().then(() => {
+    treeNow = { seed, full }; setMode(true); placeTree(true); renderOut(M); resize();
+    const code = treeCode(); $('treeCode').value = code; $('treeFull').value = full; $('treeNote').textContent = '';
+    if (keep) { hist = [code, ...hist.filter(c => c.slice(0, 5) !== code.slice(0, 5))].slice(0, 20); try { localStorage.setItem('treeHistory', JSON.stringify(hist)); } catch (e) { } }
+    listTrees();
+  }).catch(e => { console.error(e); setMode(false); renderOut(M); resize(); $('treeNote').textContent = 'Tree view could not start in this browser. Cone view still works.'; $('tTree').disabled = true; }).then(() => $('tTree').removeAttribute('aria-busy'));
+}
+function showCone() { setMode(false); treeSize = null; renderOut(M); resize(); listTrees(); }
+
 /* ---------------- loop & sizing ---------------- */
 function resize() {
   const r = $('stage').getBoundingClientRect();
@@ -1185,6 +1278,7 @@ function resize() {
   if (PHONE.matches !== (out.parentNode !== $('stage'))) PHONE.matches ? document.querySelector('aside').prepend(out) : $('stage').insertBefore(out, $('ovBot'));
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  if (view) view.resize(cssW, cssH, dpr);
   measureInsets();
   dirty = true;
 }
@@ -1198,6 +1292,12 @@ function frame(t) {
     cam.yaw += dy * k; cam.pitch += dp * k; cam.zoom += dz * k; dirty = true;
     $('tilt').value = (cam.pitch * 180 / Math.PI).toFixed(1);
   }
+  if (ui.tree && view && !view.settled && !sliding) {
+    view.tick(CALM ? 1e4 : 2); dirty = true;
+    if (view.settled) { treeSize = view.measure(); renderOut(M); }
+  }
+  const lookNow = [ui.col, ui.code, ui.hl].join();
+  if (ui.tree && lookNow !== lookWas) { lookWas = lookNow; view.setLook(treeLook()); dirty = true; }
   if (dirty) {
     dirty = false;
     try { draw(); } catch (e) { console.error(e); document.body.classList.add('fail'); return; }
@@ -1246,7 +1346,23 @@ function toggle(id, key) {
   const el = $(id);
   el.addEventListener('click', () => { ui[key] = !ui[key]; el.setAttribute('aria-pressed', ui[key]); dirty = true; });
 }
-toggle('tAuto', 'auto'); toggle('tCone', 'cone'); toggle('tAnno', 'anno'); toggle('tJoin', 'join'); toggle('tCode', 'code');
+toggle('tAuto', 'auto');
+// Cone brings back the cone from Tree view; when the cone is showing, it hides or shows it.
+$('tCone').addEventListener('click', () => { if (ui.tree) { ui.cone = true; showCone(); } else { ui.cone = !ui.cone; $('tCone').setAttribute('aria-pressed', ui.cone); } dirty = true; });
+if (!('WebGL2RenderingContext' in window)) { $('tTree').hidden = true; $('treeSec').hidden = true; }
+$('tTree').addEventListener('click', () => { if ($('tTree').getAttribute('aria-busy') !== 'true') showTree(Math.floor(Math.random() * 2 ** 25), +$('treeFull').value, true); });
+$('treeFull').addEventListener('input', () => { if (!ui.tree) return; sliding = true; treeNow.full = +$('treeFull').value; placeTree(true); $('treeCode').value = treeCode(); });
+$('treeFull').addEventListener('change', () => { sliding = false; if (ui.tree) showTree(treeNow.seed, +$('treeFull').value, true); });
+$('treeCode').addEventListener('change', () => {
+  const typed = $('treeCode').value;
+  loadTree().then(() => {
+    const t = TreeView.decode(typed); if (t) return showTree(t.seed, t.full, true);
+    $('treeNote').textContent = 'That is not a tree code. They look like K7QFM-70.'; $('treeCode').value = ui.tree ? treeCode() : '';
+  }).catch(() => { $('treeNote').textContent = 'Tree view could not start in this browser.'; });
+});
+$('treeHist').addEventListener('change', e => { const c = e.target.value; if (c) loadTree().then(() => { const t = TreeView.decode(c); return showTree(t.seed, t.full, false); }); });
+$('treeCopy').addEventListener('click', () => { const c = treeCode(); (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => { $('treeNote').textContent = `Copied ${c}`; }, () => { $('treeCode').select(); $('treeNote').textContent = 'Select the code above to copy it.'; }); });
+ toggle('tAnno', 'anno'); toggle('tJoin', 'join'); toggle('tCode', 'code');
 $('tCode').addEventListener('click', () => $('out').classList.toggle('coded', ui.code));
 KEYS.forEach(k => $('in_' + k).addEventListener('input', () => { readInput(k); recalc(); }));
 $('presetSel').innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.label}</option>`).join('') + '<option value="custom">Custom</option>';
@@ -1270,10 +1386,11 @@ if (window.matchMedia) { try { matchMedia('(resolution: 1dppx)').addEventListene
 
 syncInputs();
 recalc();
+listTrees();
 resize();
 document.body.classList.add('live');
 resize();
-window.__planner = { get M() { return M; }, formulas: () => formulaValues(M), P, ui, cam, draw: () => { dirty = true; }, renderNow: () => { draw(); } };
+window.__planner = { get M() { return M; }, formulas: () => formulaValues(M), P, ui, cam, get tree() { return view; }, get treeSize() { return treeSize; }, draw: () => { dirty = true; }, renderNow: () => { draw(); } };
 requestAnimationFrame(frame);
 })();
 
