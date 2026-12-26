@@ -237,7 +237,7 @@ function create(canvas) {
 
   // A new length of wire: M is the planner's model, in real feet.
   function setWire(model) {
-    m = model; off = m.resAt === 'apex' ? m.res : 0; L = m.usable / scale; GAP = Math.max(1 / 12, L / 2400); NW = Math.max(3, Math.round(L / GAP) + 1); GAP = L / (NW - 1);
+    m = model; off = m.resAt === 'apex' ? m.res : 0; L = m.usable / scale; GAP = Math.max(1 / 12, L / 1500); NW = Math.max(3, Math.round(L / GAP) + 1); GAP = L / (NW - 1);
     X = new Float32Array(NW * 3); O = new Float32Array(NW * 3); touch = new Uint8Array(NW);
     const wa = new THREE.BufferAttribute(X, 3); wa.setUsage(THREE.DynamicDrawUsage); wireGeo.dispose(); wireGeo.setAttribute('position', wa); wireGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NW * 3), 3));
     const c = []; for (let j = 0; j + 1 < m.wire.n; j++) if (!m.wire.on[j] && !m.wire.on[j + 1]) for (const q of [j, j + 1]) c.push(m.wire.x[q] / scale, m.wire.y[q] / scale, m.wire.z[q] / scale);

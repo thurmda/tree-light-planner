@@ -59,7 +59,7 @@ body.live.fail #cv{display:none}
 #out .big{margin:1px 0 0;font-size:30px;line-height:1.1;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
 #out .sm{margin:2px 0 0;font-size:12px;color:var(--muted)}
 #out div + div{margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
-#out ul{list-style:none;margin:4px 0 0;padding:0;max-height:min(130px,26vh);overflow-y:auto}
+#out ul{list-style:none;margin:4px 0 0;padding:0;max-height:min(160px,26vh);overflow-y:auto}
 #out li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px;color:var(--muted)}
 #out li b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 #out:not(.coded) .dot{display:none}
@@ -364,7 +364,7 @@ h3:first-child{margin-top:2px}
           <div class="in" style="margin-top:4px"><select id="presetSel" aria-label="String type"></select></div>
           <p class="note" id="presetNote"></p></div>
         <div class="f"><label for="in_Ls">Length of each string<small>Plug to plug, as sold</small></label><div class="in"><input id="in_Ls" data-k="Ls" value="34.25" type="number" inputmode="decimal" step="1" min="0"><span>ft</span></div></div>
-        <div class="f"><label for="in_n">Number of strings<small>Joined end to end</small></label><div class="in"><input id="in_n" data-k="n" value="2" type="number" inputmode="numeric" step="1" min="1" max="50"><span>#</span></div></div>
+        <div class="f"><label for="in_n">Number of strings<small>Joined end to end</small></label><div class="in"><input id="in_n" data-k="n" value="6" type="number" inputmode="numeric" step="1" min="1" max="50"><span>#</span></div></div>
         <div class="f"><label for="in_sp">Bulb spacing<small>Along the wire</small></label><div class="in"><input id="in_sp" data-k="sp" value="4" type="number" inputmode="decimal" step="0.5" min="0"><span>in</span></div></div>
         <div class="f"><label for="in_lead">Unlit lead per string<small>Plug end to first bulb</small></label><div class="in"><input id="in_lead" data-k="lead" value="12" type="number" inputmode="decimal" step="1" min="0"><span>in</span></div></div>
         <div class="f"><label for="in_trail">Unlit trailing per string<small>Last bulb to far end</small></label><div class="in"><input id="in_trail" data-k="trail" value="3" type="number" inputmode="decimal" step="1" min="0"><span>in</span></div></div>
@@ -579,7 +579,7 @@ const PRESETS = [
 ];
 PRESETS.forEach(p => { p.Ls = (p.lead + (p.count - 1) * p.sp + p.trail) / 12; });
 const DEF_PRESET = 'ledmini100';
-const DEF = (() => { const p = PRESETS[0]; return { H: 8, D: 6, Ls: p.Ls, n: 2, sp: p.sp, lead: p.lead, trail: p.trail, conn: 0, reserve: 0, resAt: 'base' }; })();
+const DEF = (() => { const p = PRESETS[0]; return { H: 8, D: 6, Ls: p.Ls, n: 6, sp: p.sp, lead: p.lead, trail: p.trail, conn: 0, reserve: 0, resAt: 'base' }; })();
 const PKEYS = ['Ls', 'sp', 'lead', 'trail'];
 let preset = DEF_PRESET;
 const KEYS = ['H', 'D', 'Ls', 'n', 'sp', 'lead', 'trail', 'conn', 'reserve'];
@@ -590,7 +590,7 @@ const LIGHT = { warm: [255, 188, 105], cool: [190, 218, 255] };
 const CALM = !!window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; // then nothing moves until asked
 let P = Object.assign({}, DEF);
 let M = null;
-const ui = { cone: true, anno: true, join: true, code: false, auto: !CALM, twinkle: false, col: 'warm', hl: -1, tree: false };
+const ui = { cone: true, anno: true, join: true, code: false, auto: !CALM, twinkle: !CALM, col: 'warm', hl: -1, tree: false };
 const cam = { yaw: 0.55, pitch: 0.30, zoom: 1, tYaw: 0.55, tPitch: 0.30, tZoom: 1 };
 let dirty = true, clock = 0, away = false, lastT = 0, cssW = 0, cssH = 0, dpr = 1;
 
@@ -1313,7 +1313,7 @@ function frame(t) {
     $('tilt').value = (cam.pitch * 180 / Math.PI).toFixed(1);
   }
   if (ui.tree && view && !view.settled && !sliding) {
-    view.tick(CALM ? 1e4 : Math.max(1, Math.min(8, Math.round((t - was) * 0.12)))); // about 2 seconds, whatever the frame rate
+    view.tick(CALM ? 1e4 : Math.max(1, Math.min(5, Math.round((t - was) * 0.12)))); // about 2 seconds, whatever the frame rate
     dirty = true;
     if (view.settled) { treeSize = view.measure(); renderOut(M); }
   }
@@ -1367,7 +1367,7 @@ function toggle(id, key) {
   const el = $(id);
   el.addEventListener('click', () => { ui[key] = !ui[key]; el.setAttribute('aria-pressed', ui[key]); dirty = true; });
 }
-toggle('tAuto', 'auto'); toggle('tTwinkle', 'twinkle'); $('tAuto').setAttribute('aria-pressed', ui.auto);
+toggle('tAuto', 'auto'); toggle('tTwinkle', 'twinkle'); $('tAuto').setAttribute('aria-pressed', ui.auto); $('tTwinkle').setAttribute('aria-pressed', ui.twinkle);
 // Cone brings back the cone from Tree view; when the cone is showing, it hides or shows it.
 $('tCone').addEventListener('click', () => { if (ui.tree) { ui.cone = true; showCone(); } else { ui.cone = !ui.cone; $('tCone').setAttribute('aria-pressed', ui.cone); } dirty = true; });
 if (!('WebGL2RenderingContext' in window)) { $('tTree').hidden = true; $('treeSec').hidden = true; }
@@ -1394,7 +1394,7 @@ $('hlSel').addEventListener('change', e => { ui.hl = +e.target.value; dirty = tr
 $('reset').addEventListener('click', () => {
   P = Object.assign({}, DEF); preset = DEF_PRESET; ui.hl = -1; syncInputs(); recalc(); $('hlSel').value = '-1';
   cam.tYaw = cam.yaw + angDiff(cam.yaw, 0.55); cam.tPitch = 0.30; cam.tZoom = 1; setViewChip('persp');
-  ui.auto = !CALM; ui.twinkle = false; $('tAuto').setAttribute('aria-pressed', ui.auto); $('tTwinkle').setAttribute('aria-pressed', false);
+  ui.auto = ui.twinkle = !CALM; for (const [id, key] of [['tAuto', 'auto'], ['tTwinkle', 'twinkle']]) $(id).setAttribute('aria-pressed', ui[key]);
   if (!ui.tree && !$('tTree').hidden && !$('tTree').disabled) treeNow ? showTree(treeNow.seed, treeNow.full, false) : newTree();
 });
 
